@@ -38,19 +38,19 @@ def in_grid_frame(case, surface):
 
 
 def run(case):
-    """Write each surface, in the grid's frame, to `surfaces/<name>.stl`."""
+    """Write each surface, in the DTM's frame, to `surfaces/<name>.stl`."""
     if not case.surfaces:
         print("  no surfaces in the case", flush=True)
         return
 
     grid_bbox = None
-    if case.grid_path.exists():
+    if case.grid_path.exists():  # both in the DTM's frame, as written
         points, _ = read_hex_mesh(case.grid_path)
         grid_bbox = (points.min(axis=0), points.max(axis=0))
 
     case.surface_dir.mkdir(parents=True, exist_ok=True)
     for surface in case.surfaces:
-        tri = in_grid_frame(case, surface)
+        tri = triangles(surface)
         lo, hi = tri.reshape(-1, 3).min(axis=0), tri.reshape(-1, 3).max(axis=0)
         source = surface.stl if surface.stl is not None else f"{len(surface.corners)} corners"
         print(f"  {surface.name}: {len(tri)} triangles from {source}", flush=True)

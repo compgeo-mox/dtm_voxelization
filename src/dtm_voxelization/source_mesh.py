@@ -159,6 +159,7 @@ def main(argv=None):
     require(case.grid_path, "grid")
     points, hexes = read_hex_mesh(case.grid_path)
     print(f"  {case.grid_path}: {len(hexes):,} hexes", flush=True)
+    points = frame.to_grid(points, rotation, center)  # grid.vtu is in the DTM's frame
     points, hexes = crop(points, hexes, box)
     check_rectangle(points, hexes)
 

@@ -9,9 +9,11 @@ direction (out of the rock), and the in-plane axes follow the other two
 eigenvectors so that the domain box is tight. The rotation is proper (det +1):
 a reflection would turn every hex inside out when mapped back.
 
-Everything from the grid to the detached grid lives in this frame; only the
-SPEED export maps back to the DTM's frame. Without `outward` the frame is the
-identity and points pass through untouched.
+The grid is built and worked on in this frame, but everything written to disk
+is in the DTM's frame -- x east, y north, z up, for every case: `written` maps
+points (or vectors) back as they go out, and the steps that read a product
+again take it into the grid's frame with `read_back`. Without `outward` the
+frame is the identity and points pass through untouched.
 """
 
 import numpy as np
@@ -46,6 +48,24 @@ def to_dtm(points, rotation, center):
     if is_identity(rotation, center):
         return points
     return points @ rotation + center
+
+
+def written(case, points, what, vectors=False):
+    """Points (or vectors) of the grid's frame as they are written: in the DTM's frame."""
+    rotation, center = load(case.frame_path)
+    if is_identity(rotation, center):
+        return points
+    print(f"  {what}: written in the DTM's frame, rotated back from the grid's", flush=True)
+    return points @ rotation if vectors else to_dtm(points, rotation, center)
+
+
+def read_back(case, points, what):
+    """Points of a written product (DTM's frame) in the grid's frame."""
+    rotation, center = load(case.frame_path)
+    if is_identity(rotation, center):
+        return points
+    print(f"  {what}: read back into the grid's frame", flush=True)
+    return to_grid(points, rotation, center)
 
 
 def save(path, rotation, center):

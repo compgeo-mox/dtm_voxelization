@@ -164,12 +164,12 @@ class HeightField:
         )
         return coords[:, :, 2].max(axis=1) <= terrain_at_centroid
 
-    def export(self, path):
-        """The regular DTM analysis grid as an upward-facing STL surface."""
+    def export(self, path, rotation, center):
+        """The regular DTM analysis grid as an upward-facing STL surface, in the DTM's frame."""
         x_grid, y_grid, z_grid = self.dtm["X"], self.dtm["Y"], self.dtm["Z"]
         nx, ny = z_grid.shape
         points = np.column_stack((x_grid.ravel(), y_grid.ravel(), z_grid.ravel()))
-        export_triangles(path, points, grid_triangles(nx, ny))
+        export_triangles(path, frame.to_dtm(points, rotation, center), grid_triangles(nx, ny))
 
 
 class Surface:
@@ -249,10 +249,11 @@ class Surface:
         )
         return in_rock & ~cut_by_surface
 
-    def export(self, path):
-        """The part of the mesh over the domain rectangle: outside the data the
-        reconstruction closes itself with surfaces of no meaning, which the
-        carving never meets but which would bury the terrain in ParaView."""
+    def export(self, path, rotation, center):
+        """The part of the mesh over the domain rectangle, in the DTM's frame:
+        outside the data the reconstruction closes itself with surfaces of no
+        meaning, which the carving never meets but which would bury the terrain
+        in ParaView."""
         centroids = self.vertices[self.triangles].mean(axis=1)
         inside = (
             (centroids[:, 0] >= self.xmin)
@@ -265,7 +266,7 @@ class Surface:
             f"{len(self.triangles):,} triangles",
             flush=True,
         )
-        export_triangles(path, self.vertices, self.triangles, keep=inside)
+        export_triangles(path, frame.to_dtm(self.vertices, rotation, center), self.triangles, keep=inside)
 
 
 class PoissonSurface(Surface):

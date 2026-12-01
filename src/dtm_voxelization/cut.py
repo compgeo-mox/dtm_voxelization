@@ -39,6 +39,7 @@ import meshio
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
 
+from . import frame
 from .mesh import build_face_table, read_hex_mesh, require
 from .surfaces import in_grid_frame
 
@@ -230,6 +231,7 @@ def run(case):
     require(case.grid_path, "grid")
     points, hexes = read_hex_mesh(case.grid_path)
     print(f"  grid {case.grid_path}: {len(hexes):,} hexes, {len(points):,} points", flush=True)
+    points = frame.read_back(case, points, case.grid_path.name)
 
     face_table = build_face_table(hexes)
     n_internal = int((face_table[1][:, 1] >= 0).sum())
@@ -259,7 +261,7 @@ def run(case):
         vtu_path = case.cut_dir / f"{surface.name}.vtu"
         meshio.write_points_cells(
             vtu_path,
-            points,
+            frame.written(case, points, vtu_path.name),
             [("quad", face_nodes)],
             cell_data={
                 "cell_left": [cell_pairs[:, 0].astype(float)],

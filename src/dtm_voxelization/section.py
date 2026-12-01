@@ -81,7 +81,7 @@ if __package__:
         surveyed,
         under_the_slope,
     )
-    from .surfaces import in_grid_frame
+    from .surfaces import triangles as dtm_triangles
     from .terrain import grid_triangles
 else:  # run as a plain file, from an editor's Run button: no package around it
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -100,7 +100,7 @@ else:  # run as a plain file, from an editor's Run button: no package around it
         surveyed,
         under_the_slope,
     )
-    from dtm_voxelization.surfaces import in_grid_frame
+    from dtm_voxelization.surfaces import triangles as dtm_triangles
     from dtm_voxelization.terrain import grid_triangles
 
 CASE = "cases/rialba.toml"  # when none is given, as from an editor's Run button
@@ -126,7 +126,7 @@ def through_the_fractures(case, surfaces):
     """(normal, origin) of the vertical plane threading the fractures' middles."""
     centres, normals = [], []
     for surface in surfaces:
-        tri = in_grid_frame(case, surface)
+        tri = dtm_triangles(surface)  # the DTM's frame, as the meshes are written
         cross = np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0])
         area = np.linalg.norm(cross, axis=1) / 2
         centres.append((tri.mean(axis=1) * area[:, None]).sum(axis=0) / area.sum())
@@ -677,7 +677,7 @@ def main(argv=None):
     write_flat(case.output / "domain", [np.vstack([polygon, polygon[0]])])
 
     for surface in surfaces:
-        tri = in_grid_frame(case, surface)
+        tri = dtm_triangles(surface)  # the DTM's frame, as the meshes are written
         faces = np.arange(3 * len(tri)).reshape(-1, 3)
         trace = cut(to_polydata(tri.reshape(-1, 3), faces), plane)
         here = flatten(vtk_to_numpy(trace.GetPoints().GetData()), normal, origin)

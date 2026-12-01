@@ -643,8 +643,8 @@ def around_boxes(case, rotation, center):
 
 
 def run(case):
-    """Build the refined carved grid of the case's DTM -> grid.vtu, frame.npz,
-    dtm_surface.stl, all in the grid's frame."""
+    """Build the refined carved grid of the case's DTM, in the grid's frame ->
+    grid.vtu and dtm_surface.stl in the DTM's frame, and frame.npz."""
     terrain, rotation, center = terrain_surfaces.build(case)
     around = around_boxes(case, rotation, center)
     if case.source_points is not None:
@@ -796,10 +796,10 @@ def run(case):
 
     material = materials(case, points, kept_hexes)
 
-    terrain.export(case.dtm_surface_path)
+    terrain.export(case.dtm_surface_path, rotation, center)
     meshio.write_points_cells(
         case.grid_path,
-        points,
+        frame.written(case, points, case.grid_path.name),
         [("hexahedron", kept_hexes)],
         cell_data={
             "kind_code": [kind_code],

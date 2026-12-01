@@ -127,6 +127,7 @@ def run(case):
         f"  detached grid {case.detached_path}: {len(hexes):,} hexes, {len(points):,} points",
         flush=True,
     )
+    points = frame.read_back(case, points, case.detached_path.name)
     # grid.vtu keeps every point of the refined box, carved cells included:
     # SPEED would carry the unused ones along, so they are dropped here
     used, renumbered = np.unique(hexes, return_inverse=True)

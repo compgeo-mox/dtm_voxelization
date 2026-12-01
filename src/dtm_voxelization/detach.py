@@ -38,6 +38,7 @@ import meshio
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
 
+from . import frame
 from .geometry_checks import hex_volumes_signed
 from .planes import materials
 from .cut import crossings_with_jitter
@@ -328,6 +329,7 @@ def run(case):
     points, hexes = read_hex_mesh(case.grid_path)
     faces, owners = build_face_table(hexes)
     print(f"  grid {case.grid_path}: {len(hexes):,} hexes, {len(points):,} points", flush=True)
+    points = frame.read_back(case, points, case.grid_path.name)
 
     cut_mask = np.zeros(len(faces), dtype=bool)
     masks = {}
@@ -395,7 +397,7 @@ def run(case):
     case.output.mkdir(parents=True, exist_ok=True)
     meshio.write_points_cells(
         case.detached_path,
-        new_points,
+        frame.written(case, new_points, case.detached_path.name),
         [("hexahedron", new_hexes)],
         cell_data={
             "crack_cell": [crack_cell],
@@ -403,6 +405,6 @@ def run(case):
             "volume": [np.abs(hex_volumes_signed(new_points, new_hexes))],
             "material": [materials(case, new_points, new_hexes).astype(float)],
         },
-        point_data={"opening": opening},
+        point_data={"opening": frame.written(case, opening, "opening", vectors=True)},
     )
     print(f"  wrote {case.detached_path}", flush=True)

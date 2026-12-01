@@ -7,7 +7,9 @@ along fracture surfaces and exported to [SPEED](https://bitbucket.org/ilmaz/spee
 
 A **case** -- one DTM, its refinement region and its fracture surfaces -- is a
 TOML file. Running it goes through five steps, each reading the previous one's
-output from disk:
+output from disk. Every file they write is in the DTM's frame -- x east, y
+north, z up, the coordinates of the case's points -- whatever frame the grid
+is built in:
 
 | step | does | writes (in the case's `output`) |
 |---|---|---|
@@ -168,10 +170,14 @@ With `outward` the grid is built in the rotated frame, so `inner_regions` are
 given in that frame too: the `grid` step logs the domain rectangle it builds.
 Fracture surfaces stay in the DTM's own frame and are rotated for you.
 
-The terrain surface is written to `dtm_surface.stl` (binary) in the grid's
-frame, so it overlays `grid.vtu`, `detached.vtu` and `cut_faces/` in
-ParaView; for a `poisson` surface only the part over the domain rectangle is
-kept. The SPEED mesh and its `_boundary.vtu` are in the DTM's frame instead.
+The rotation stays inside the steps: what they write -- `grid.vtu`,
+`dtm_surface.stl`, `surfaces/`, `cut_faces/`, `detached.vtu` (with its
+`opening` vectors), the SPEED mesh and its `.vtu` files -- is rotated back to
+the DTM's frame, x east, y north, z up, and the steps that read a product
+again rotate it into the grid's frame (`frame.written`, `frame.read_back`).
+At San Martino the wall stands as it does on site, facing south. The terrain
+surface is written to `dtm_surface.stl` (binary); for a `poisson` surface
+only the part over the domain rectangle is kept.
 
 ## Method
 
@@ -245,7 +251,7 @@ terrain and both sides of every crack. So the labels run 1 to 7, the rock's
 five and the boundary's two, with no hole and nothing repeated -- SPEED reads quad and
 hex labels out of the same column, which is why they do not share numbers. The
 label rides on `grid.vtu`, `detached.vtu` and `source_mesh.vtu` as the cell
-array `material`, and on `speed/<case>_materials.vtu` for the exported mesh. Tags are decided in the grid's frame; the mesh is written back
+array `material`, and on `speed/<case>_materials.vtu` for the exported mesh. Tags are decided in the grid's frame; every mesh is written
 in the DTM's frame.
 
 The outlines themselves, for Rialba, are made by `python -m
